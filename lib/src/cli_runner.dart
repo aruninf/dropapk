@@ -5,6 +5,7 @@ import 'package:args/args.dart';
 import 'package:dropapk/src/flutter_builder.dart';
 import 'package:dropapk/src/local_server.dart';
 import 'package:dropapk/src/qr_renderer.dart';
+import 'package:dropapk/src/tunnel_service.dart';
 import 'package:dropapk/src/upload_service.dart';
 
 /// Default GitHub Pages landing page URL for rendering the mobile install UI.
@@ -15,6 +16,7 @@ class DropApkCli {
   final FlutterBuilder _builder;
   final UploadService _uploader;
   final LocalServer _localServer;
+  final TunnelService _tunnelService;
   final QrRenderer _qrRenderer;
   final StringSink _out;
   final StringSink _err;
@@ -23,12 +25,14 @@ class DropApkCli {
     FlutterBuilder? builder,
     UploadService? uploader,
     LocalServer? localServer,
+    TunnelService? tunnelService,
     QrRenderer? qrRenderer,
     StringSink? out,
     StringSink? err,
   })  : _builder = builder ?? FlutterBuilder(),
         _uploader = uploader ?? UploadService(),
         _localServer = localServer ?? LocalServer(),
+        _tunnelService = tunnelService ?? TunnelService(),
         _qrRenderer = qrRenderer ?? QrRenderer(),
         _out = out ?? stdout,
         _err = err ?? stderr;
@@ -54,6 +58,12 @@ class DropApkCli {
         'local',
         negatable: false,
         help: 'Serve APK over local Wi-Fi instead of uploading.',
+      )
+      ..addFlag(
+        'tunnel',
+        negatable: false,
+        help:
+            'Stream APK over an instant public HTTPS tunnel (no upload wait).',
       )
       ..addFlag(
         'no-build',
@@ -99,6 +109,11 @@ class DropApkCli {
     final mode = _resolveBuildMode(args);
     final skipBuild = args.flag('no-build');
     final useLocal = args.flag('local');
+    final useTunnel = args.flag('tunnel');
+    if (useLocal && useTunnel) {
+      _err.writeln('Error: Use either --local or --tunnel, not both.');
+      return 64;
+    }
     final pageBaseUrl = args.option('page-url') ?? defaultLandingPageUrl;
     final port = int.tryParse(args.option('port') ?? '8080');
     if (port == null || port < 1 || port > 65535) {
@@ -130,6 +145,16 @@ class DropApkCli {
           buildResult,
           port: port,
           fileName: downloadName,
+        );
+      }
+
+      if (useTunnel) {
+        return await _serveWithTunnel(
+          buildResult,
+          port: port,
+          fileName: downloadName,
+          pageBaseUrl: pageBaseUrl,
+          timestamp: now,
         );
       }
 
@@ -186,6 +211,59 @@ class DropApkCli {
     late final StreamSubscription<ProcessSignal> sigIntSub;
     sigIntSub = ProcessSignal.sigint.watch().listen((_) async {
       await sigIntSub.cancel();
+      await _localServer.stop();
+      if (!completer.isCompleted) completer.complete();
+    });
+
+    await completer.future;
+    return 0;
+  }
+
+  Future<int> _serveWithTunnel(
+    BuildResult buildResult, {
+    required int port,
+    required String fileName,
+    required String pageBaseUrl,
+    required DateTime timestamp,
+  }) async {
+    _out.writeln('Starting instant HTTPS tunnel...');
+    await _localServer.start(
+      buildResult.apkFile,
+      port: port,
+      fileName: fileName,
+    );
+    final boundPort = _localServer.port ?? port;
+
+    late final TunnelSession tunnel;
+    try {
+      tunnel = await _tunnelService.start(boundPort);
+    } catch (e) {
+      await _localServer.stop();
+      rethrow;
+    }
+
+    final directUrl = '${tunnel.publicUrl}/$fileName';
+    final installUrl = buildInstallPageUrl(
+      baseUrl: pageBaseUrl,
+      directApkUrl: directUrl,
+      buildResult: buildResult,
+      timestamp: timestamp,
+    );
+
+    _out.writeln();
+    _out.writeln(_qrRenderer.render(installUrl));
+    _out.writeln();
+    _out.writeln('Install link: $installUrl');
+    _out.writeln('Direct APK:   $directUrl');
+    _out.writeln(
+      'Streaming directly from this machine (no upload). Press Ctrl+C to stop.',
+    );
+
+    final completer = Completer<void>();
+    late final StreamSubscription<ProcessSignal> sigIntSub;
+    sigIntSub = ProcessSignal.sigint.watch().listen((_) async {
+      await sigIntSub.cancel();
+      await tunnel.stop();
       await _localServer.stop();
       if (!completer.isCompleted) completer.complete();
     });

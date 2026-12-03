@@ -14,8 +14,10 @@
 
 - **One-Command Flutter APK Build**: Runs `flutter build apk` (release, profile, or debug) directly from your project root.
 - **Scannable Terminal QR Code**: Renders a crisp Unicode QR code directly inside your terminal.
-- **Zero-Setup Cloud Sharing**: Uploads the APK and generates a mobile-friendly install landing page link for remote QA testers and clients.
+- **Instant Remote Tunnel (`--tunnel`)**: Streams the APK directly from your machine over an instant public HTTPS tunnel with zero upload wait (like peer-to-peer sharing, right in any mobile browser).
+- **Zero-Setup Cloud Sharing (Default)**: Uploads the APK so remote QA testers and clients can download for 24 hours even after you close your terminal.
 - **Local Wi-Fi Server Mode (`--local`)**: Serves the APK directly from your machine over local Wi-Fi with no external upload.
+- **Versioned APK Filenames**: Tags downloads with app name, version, and build timestamp so testers always know which APK is the latest.
 - **Existing Build Support (`--no-build`)**: Share an already-built APK immediately without rebuilding.
 
 ## Installation
@@ -52,6 +54,9 @@ dropapk --no-build
 # Serve the APK directly over local Wi-Fi (no external upload)
 dropapk --local
 
+# Stream directly over an instant public HTTPS tunnel (no upload wait, works remotely)
+dropapk --tunnel
+
 # Serve over local Wi-Fi on a custom port
 dropapk --local --port 9090
 ```
@@ -59,10 +64,11 @@ dropapk --local --port 9090
 ## How It Works
 
 1. **Build**: Executes `flutter build apk` for the selected mode (`--release`, `--profile`, or `--debug`), unless `--no-build` is passed.
-2. **Distribute**:
-   - **Default (Cloud Mode)**: Uploads the APK and generates a shareable install link pointing to the mobile install page (`https://aruninf.github.io/dropapk/`).
-   - **Local Mode (`--local`)**: Starts a local HTTP server on your LAN IP so any Android device on the same Wi-Fi network can download and install the APK directly.
-3. **Scan & Install**: Prints the install URL and a scannable QR code in your terminal.
+2. **Distribute** (choose the mode that fits your workflow):
+   - **Default (Cloud Upload)**: Uploads the APK (`tmpfiles.org` / `x0.at` / `0x0.st`) so the link stays active for 24 hours even after you close your terminal.
+   - **Instant Tunnel (`--tunnel`)**: Starts a local HTTP server and opens an instant public HTTPS tunnel (`cloudflared` if installed, or built-in `ssh` via `localhost.run`). Zero upload wait: the APK streams directly from your machine when the tester taps Download.
+   - **Local Wi-Fi (`--local`)**: Starts a local HTTP server on your LAN IP so any Android device on the same Wi-Fi network can download and install immediately.
+3. **Scan & Install**: Prints a compact install link and scannable QR code in your terminal. Downloaded APKs are named with app, version, and build timestamp (e.g. `myapp_v1.0.0_20261203-1345.apk`).
 
 ## CLI Options
 
@@ -71,9 +77,10 @@ dropapk --local --port 9090
 | `--release` | Build a release APK (default) |
 | `--profile` | Build a profile APK |
 | `--debug` | Build a debug APK |
+| `--tunnel` | Stream APK over an instant public HTTPS tunnel (no upload wait) |
 | `--local` | Serve APK over local Wi-Fi instead of uploading |
 | `--no-build` | Skip `flutter build apk` and use existing APK |
-| `--port` | Port for `--local` HTTP server (default: `8080`) |
+| `--port` | Port for `--local` / `--tunnel` HTTP server (default: `8080`) |
 | `--page-url` | Custom landing page base URL |
 | `-h, --help` | Print usage information |
 

@@ -1,3 +1,8 @@
+## 1.0.5
+
+- Added `--tunnel` mode for instant public HTTPS streaming without waiting for an upfront upload (`cloudflared` or built-in `ssh` via `localhost.run`).
+- Updated `README.md` documenting Cloud Upload, Instant Tunnel (`--tunnel`), and Local Wi-Fi (`--local`) modes.
+
 ## 1.0.4
 
 - Removed third-party URL shortener (no ads or redirect delays) and switched to compact query parameters.

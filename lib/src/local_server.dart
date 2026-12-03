@@ -6,6 +6,9 @@ import 'package:path/path.dart' as p;
 class LocalServer {
   HttpServer? _server;
 
+  /// Port currently bound by the local HTTP server, if running.
+  int? get port => _server?.port;
+
   /// Starts serving [apkFile] on [port] and returns the full download URL.
   Future<String> start(
     File apkFile, {
