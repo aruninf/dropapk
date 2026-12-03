@@ -45,6 +45,27 @@ class UploadService {
     return _uploadTo0x0(apkFile);
   }
 
+  /// Shortens [longUrl] using `tinyurl.com` for a compact QR code and link.
+  /// Returns [longUrl] unchanged if shortening fails.
+  Future<String> shortenUrl(String longUrl) async {
+    try {
+      final apiUri = Uri.https(
+        'tinyurl.com',
+        '/api-create.php',
+        {'url': longUrl},
+      );
+      final response =
+          await _client.get(apiUri).timeout(const Duration(seconds: 5));
+      final body = response.body.trim();
+      if (response.statusCode == 200 && body.startsWith('http')) {
+        return body;
+      }
+    } catch (_) {
+      // Shortening is best-effort; fall back to full URL.
+    }
+    return longUrl;
+  }
+
   Future<UploadResult> _uploadToTmpFiles(File file) async {
     final req = http.MultipartRequest(
       'POST',

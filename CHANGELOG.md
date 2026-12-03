@@ -1,3 +1,8 @@
+## 1.0.3
+
+- Shortened install links via `tinyurl.com` (with fallback) so terminal QR codes are compact and easy to scan.
+- Truncated long commit messages in fallback URLs and added `download` attribute on the web install button.
+
 ## 1.0.2
 
 - Added `x0.at` as primary fallback host for APKs over 95 MB or when `tmpfiles.org` fails, avoiding `0x0.st` timeouts.

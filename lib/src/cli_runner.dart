@@ -128,11 +128,12 @@ class DropApkCli {
 
       _out.writeln('Uploading APK...');
       final upload = await _uploader.uploadApk(buildResult.apkFile);
-      final installUrl = buildInstallPageUrl(
+      final rawInstallUrl = buildInstallPageUrl(
         baseUrl: pageBaseUrl,
         directApkUrl: upload.directUrl,
         buildResult: buildResult,
       );
+      final installUrl = await _uploader.shortenUrl(rawInstallUrl);
 
       _out.writeln();
       _out.writeln(_qrRenderer.render(installUrl));
@@ -183,13 +184,16 @@ class DropApkCli {
     required BuildResult buildResult,
   }) {
     final baseUri = Uri.parse(baseUrl);
+    final commit = buildResult.metadata.commitMessage;
+    final shortCommit = (commit != null && commit.length > 50)
+        ? '${commit.substring(0, 47)}...'
+        : commit;
     final params = <String, String>{
       'url': directApkUrl,
       'app': buildResult.metadata.appName,
       'ver': buildResult.metadata.version,
       'size': buildResult.formattedSize,
-      if (buildResult.metadata.commitMessage != null)
-        'commit': buildResult.metadata.commitMessage!,
+      if (shortCommit != null) 'commit': shortCommit,
     };
     return baseUri.replace(queryParameters: params).toString();
   }

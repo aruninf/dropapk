@@ -93,8 +93,10 @@
     const url = params.get('url');
     const btn = document.getElementById('downloadBtn');
     if (url) {
+      const appName = params.get('app') || 'Flutter App';
       btn.href = url;
-      document.getElementById('appName').textContent = params.get('app') || 'Flutter App';
+      btn.setAttribute('download', `${appName}.apk`);
+      document.getElementById('appName').textContent = appName;
       const ver = params.get('ver') || '1.0.0';
       const size = params.get('size') || '';
       document.getElementById('appMeta').textContent = size ? `v${ver} (${size})` : `v${ver}`;

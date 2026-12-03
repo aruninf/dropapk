@@ -91,5 +91,22 @@ void main() {
 
       expect(() => service.uploadApk(apkFile), throwsException);
     });
+
+    test('shortens URL via tinyurl and falls back on error', () async {
+      final okClient = MockClient(
+        (_) async => http.Response('https://tinyurl.com/abc123\n', 200),
+      );
+      expect(
+        await UploadService(client: okClient).shortenUrl('https://example.com'),
+        'https://tinyurl.com/abc123',
+      );
+
+      final errClient = MockClient((_) async => http.Response('Error', 500));
+      expect(
+        await UploadService(client: errClient)
+            .shortenUrl('https://example.com'),
+        'https://example.com',
+      );
+    });
   });
 }
