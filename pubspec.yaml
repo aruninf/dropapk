@@ -1,0 +1,30 @@
+name: dropapk
+description: Build Flutter APKs and instantly generate a scannable terminal QR code and zero-setup shareable install link.
+version: 1.0.0
+repository: https://github.com/aruninf/dropapk
+homepage: https://aruninf.github.io/dropapk
+issue_tracker: https://github.com/aruninf/dropapk/issues
+
+topics:
+  - cli
+  - flutter
+  - apk
+  - qr-code
+  - deployment
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  args: ^2.6.0
+  http: ^1.2.2
+  path: ^1.9.0
+  qr: ^3.0.2
+  yaml: ^3.1.2
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.0
+
+executables:
+  dropapk: dropapk

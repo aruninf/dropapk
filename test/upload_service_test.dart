@@ -1,0 +1,76 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dropapk/dropapk.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:test/test.dart';
+
+void main() {
+  late Directory tempDir;
+  late File apkFile;
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('dropapk_test_');
+    apkFile = File('${tempDir.path}/app-release.apk');
+    await apkFile.writeAsBytes(List<int>.filled(1024, 0));
+  });
+
+  tearDown(() async {
+    if (tempDir.existsSync()) {
+      await tempDir.delete(recursive: true);
+    }
+  });
+
+  group('UploadService', () {
+    test('uploads to tmpfiles.org and converts view URL to direct /dl/ URL',
+        () async {
+      final client = MockClient((request) async {
+        expect(request.url.toString(), 'https://tmpfiles.org/api/v1/upload');
+        return http.Response(
+          jsonEncode({
+            'status': 'success',
+            'data': {'url': 'https://tmpfiles.org/12345/app-release.apk'},
+          }),
+          200,
+        );
+      });
+
+      final service = UploadService(client: client);
+      final result = await service.uploadApk(apkFile);
+
+      expect(
+        result.directUrl,
+        'https://tmpfiles.org/dl/12345/app-release.apk',
+      );
+      expect(result.provider, 'tmpfiles.org');
+      expect(result.expiryLabel, '24 hours');
+    });
+
+    test('falls back to 0x0.st when tmpfiles.org fails', () async {
+      var callCount = 0;
+      final client = MockClient((request) async {
+        callCount++;
+        if (request.url.host == 'tmpfiles.org') {
+          return http.Response('Service unavailable', 503);
+        }
+        expect(request.url.toString(), 'https://0x0.st');
+        return http.Response('https://0x0.st/abcd.apk\n', 200);
+      });
+
+      final service = UploadService(client: client);
+      final result = await service.uploadApk(apkFile);
+
+      expect(callCount, 2);
+      expect(result.directUrl, 'https://0x0.st/abcd.apk');
+      expect(result.provider, '0x0.st');
+    });
+
+    test('throws when all providers fail', () async {
+      final client = MockClient((_) async => http.Response('Error', 500));
+      final service = UploadService(client: client);
+
+      expect(() => service.uploadApk(apkFile), throwsException);
+    });
+  });
+}

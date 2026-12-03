@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Install Android Build: DropAPK</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --border: #1e293b;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --commit-bg: #0f172a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 24px;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .meta { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+    .commit {
+      background: var(--commit-bg);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-bottom: 24px;
+      word-break: break-word;
+    }
+    .btn {
+      display: block;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      text-decoration: none;
+      padding: 16px;
+      border-radius: 12px;
+      font-size: 16px;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+    .btn:active { transform: scale(0.98); }
+    .btn[aria-disabled="true"] {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+    .footer { margin-top: 20px; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="badge">ANDROID APK BUILD</div>
+    <h1 id="appName">Flutter App</h1>
+    <div class="meta" id="appMeta">v1.0.0</div>
+    <div class="commit" id="commitMsg">Ready for device testing</div>
+    <a id="downloadBtn" class="btn" href="#">Download and Install APK</a>
+    <div class="footer">Link auto-expires in 24 hours. Powered by <strong>dropapk</strong>.</div>
+  </main>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const url = params.get('url');
+    const btn = document.getElementById('downloadBtn');
+    if (url) {
+      btn.href = url;
+      document.getElementById('appName').textContent = params.get('app') || 'Flutter App';
+      const ver = params.get('ver') || '1.0.0';
+      const size = params.get('size') || '';
+      document.getElementById('appMeta').textContent = size ? `v${ver} (${size})` : `v${ver}`;
+      if (params.get('commit')) {
+        document.getElementById('commitMsg').textContent = params.get('commit');
+      }
+    } else {
+      btn.textContent = 'Invalid or Expired Link';
+      btn.setAttribute('aria-disabled', 'true');
+      btn.removeAttribute('href');
+    }
+  </script>
+</body>
+</html>
