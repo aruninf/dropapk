@@ -1,3 +1,8 @@
+## 1.0.1
+
+- Updated documentation and SEO-friendly README with showcase banner.
+- Added GitHub Pages landing page deployment and automated publishing workflow.
+
 ## 1.0.0
 
 - Initial release of `dropapk`.
