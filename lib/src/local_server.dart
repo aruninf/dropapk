@@ -7,14 +7,18 @@ class LocalServer {
   HttpServer? _server;
 
   /// Starts serving [apkFile] on [port] and returns the full download URL.
-  Future<String> start(File apkFile, {int port = 8080}) async {
+  Future<String> start(
+    File apkFile, {
+    int port = 8080,
+    String? fileName,
+  }) async {
     final ip = await _detectLocalIp();
-    final fileName = p.basename(apkFile.path);
+    final downloadName = fileName ?? p.basename(apkFile.path);
     final server = await HttpServer.bind(InternetAddress.anyIPv4, port);
     _server = server;
 
     server.listen((request) async {
-      if (request.uri.path == '/$fileName' || request.uri.path == '/') {
+      if (request.uri.path == '/$downloadName' || request.uri.path == '/') {
         final length = await apkFile.length();
         request.response.headers
           ..contentType = ContentType(
@@ -22,7 +26,7 @@ class LocalServer {
             'vnd.android.package-archive',
           )
           ..contentLength = length
-          ..set('Content-Disposition', 'attachment; filename="$fileName"');
+          ..set('Content-Disposition', 'attachment; filename="$downloadName"');
         await request.response.addStream(apkFile.openRead());
         await request.response.close();
       } else {
@@ -31,7 +35,7 @@ class LocalServer {
       }
     });
 
-    return 'http://$ip:${server.port}/$fileName';
+    return 'http://$ip:${server.port}/$downloadName';
   }
 
   /// Stops the running HTTP server if active.

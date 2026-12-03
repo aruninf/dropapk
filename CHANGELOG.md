@@ -1,3 +1,8 @@
+## 1.0.4
+
+- Removed third-party URL shortener (no ads or redirect delays) and switched to compact query parameters.
+- Versioned and timestamped uploaded/local APK filenames (e.g. `app_v1.0.0_20261203-1339.apk`) and displayed build time on the install page so testers always know the latest build.
+
 ## 1.0.3
 
 - Shortened install links via `tinyurl.com` (with fallback) so terminal QR codes are compact and easy to scan.

@@ -90,18 +90,35 @@
   </main>
   <script>
     const params = new URLSearchParams(window.location.search);
-    const url = params.get('url');
+    const rawUrl = params.get('u') || params.get('url');
+    const url = rawUrl && !rawUrl.startsWith('http') ? `https://${rawUrl}` : rawUrl;
     const btn = document.getElementById('downloadBtn');
     if (url) {
-      const appName = params.get('app') || 'Flutter App';
+      const appName = params.get('a') || params.get('app') || 'Flutter App';
+      const ver = params.get('v') || params.get('ver') || '1.0.0';
+      const size = params.get('s') || params.get('size') || '';
+      const ts = params.get('t');
+      const fileFromUrl = url.split('/').pop().split('?')[0];
+      const fileName = fileFromUrl.endsWith('.apk') ? fileFromUrl : `${appName}_v${ver}.apk`;
+
       btn.href = url;
-      btn.setAttribute('download', `${appName}.apk`);
+      btn.setAttribute('download', fileName);
       document.getElementById('appName').textContent = appName;
-      const ver = params.get('ver') || '1.0.0';
-      const size = params.get('size') || '';
       document.getElementById('appMeta').textContent = size ? `v${ver} (${size})` : `v${ver}`;
-      if (params.get('commit')) {
-        document.getElementById('commitMsg').textContent = params.get('commit');
+
+      const commit = params.get('commit');
+      if (ts && /^\d+$/.test(ts)) {
+        const dateStr = new Date(Number(ts) * 1000).toLocaleString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+        document.getElementById('commitMsg').textContent = `Built ${dateStr} • ${fileName}`;
+      } else if (commit) {
+        document.getElementById('commitMsg').textContent = commit;
+      } else {
+        document.getElementById('commitMsg').textContent = fileName;
       }
     } else {
       btn.textContent = 'Invalid or Expired Link';

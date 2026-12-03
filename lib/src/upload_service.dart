@@ -24,55 +24,49 @@ class UploadService {
 
   /// Uploads [apkFile] to `tmpfiles.org` (if under 95 MB), falling back to
   /// `x0.at` and `0x0.st`.
-  Future<UploadResult> uploadApk(File apkFile) async {
+  ///
+  /// When [uploadFileName] is provided, the remote host stores the file under
+  /// that name so testers can distinguish builds by version and timestamp.
+  Future<UploadResult> uploadApk(
+    File apkFile, {
+    String? uploadFileName,
+  }) async {
     final sizeBytes = await apkFile.length();
     final sizeMb = sizeBytes / (1024 * 1024);
 
     if (sizeMb < 95) {
       try {
-        return await _uploadToTmpFiles(apkFile);
+        return await _uploadToTmpFiles(apkFile, uploadFileName: uploadFileName);
       } catch (_) {
         // Fall through to backup providers.
       }
     }
 
     try {
-      return await _uploadToX0At(apkFile);
+      return await _uploadToX0At(apkFile, uploadFileName: uploadFileName);
     } catch (_) {
       // Fall through to final backup provider.
     }
 
-    return _uploadTo0x0(apkFile);
+    return _uploadTo0x0(apkFile, uploadFileName: uploadFileName);
   }
 
-  /// Shortens [longUrl] using `tinyurl.com` for a compact QR code and link.
-  /// Returns [longUrl] unchanged if shortening fails.
-  Future<String> shortenUrl(String longUrl) async {
-    try {
-      final apiUri = Uri.https(
-        'tinyurl.com',
-        '/api-create.php',
-        {'url': longUrl},
-      );
-      final response =
-          await _client.get(apiUri).timeout(const Duration(seconds: 5));
-      final body = response.body.trim();
-      if (response.statusCode == 200 && body.startsWith('http')) {
-        return body;
-      }
-    } catch (_) {
-      // Shortening is best-effort; fall back to full URL.
-    }
-    return longUrl;
-  }
-
-  Future<UploadResult> _uploadToTmpFiles(File file) async {
+  Future<UploadResult> _uploadToTmpFiles(
+    File file, {
+    String? uploadFileName,
+  }) async {
     final req = http.MultipartRequest(
       'POST',
       Uri.parse('https://tmpfiles.org/api/v1/upload'),
     )
       ..fields['expire'] = '86400'
-      ..files.add(await http.MultipartFile.fromPath('file', file.path));
+      ..files.add(
+        await http.MultipartFile.fromPath(
+          'file',
+          file.path,
+          filename: uploadFileName,
+        ),
+      );
 
     final streamed =
         await _client.send(req).timeout(const Duration(minutes: 3));
@@ -97,13 +91,22 @@ class UploadService {
     );
   }
 
-  Future<UploadResult> _uploadToX0At(File file) async {
+  Future<UploadResult> _uploadToX0At(
+    File file, {
+    String? uploadFileName,
+  }) async {
     final req = http.MultipartRequest(
       'POST',
       Uri.parse('https://x0.at'),
     )
-      ..headers['User-Agent'] = 'dropapk-cli/1.0.2'
-      ..files.add(await http.MultipartFile.fromPath('file', file.path));
+      ..headers['User-Agent'] = 'dropapk-cli/1.0.4'
+      ..files.add(
+        await http.MultipartFile.fromPath(
+          'file',
+          file.path,
+          filename: uploadFileName,
+        ),
+      );
 
     final streamed =
         await _client.send(req).timeout(const Duration(minutes: 5));
@@ -119,14 +122,23 @@ class UploadService {
     );
   }
 
-  Future<UploadResult> _uploadTo0x0(File file) async {
+  Future<UploadResult> _uploadTo0x0(
+    File file, {
+    String? uploadFileName,
+  }) async {
     final req = http.MultipartRequest(
       'POST',
       Uri.parse('https://0x0.st'),
     )
-      ..headers['User-Agent'] = 'dropapk-cli/1.0.0'
+      ..headers['User-Agent'] = 'dropapk-cli/1.0.4'
       ..fields['expires'] = '24'
-      ..files.add(await http.MultipartFile.fromPath('file', file.path));
+      ..files.add(
+        await http.MultipartFile.fromPath(
+          'file',
+          file.path,
+          filename: uploadFileName,
+        ),
+      );
 
     final streamed =
         await _client.send(req).timeout(const Duration(minutes: 5));

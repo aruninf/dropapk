@@ -122,18 +122,28 @@ class DropApkCli {
         'v${buildResult.metadata.version} (${buildResult.formattedSize})',
       );
 
+      final now = DateTime.now();
+      final downloadName = buildApkDownloadName(buildResult, now);
+
       if (useLocal) {
-        return await _serveLocally(buildResult, port: port);
+        return await _serveLocally(
+          buildResult,
+          port: port,
+          fileName: downloadName,
+        );
       }
 
-      _out.writeln('Uploading APK...');
-      final upload = await _uploader.uploadApk(buildResult.apkFile);
-      final rawInstallUrl = buildInstallPageUrl(
+      _out.writeln('Uploading APK as $downloadName...');
+      final upload = await _uploader.uploadApk(
+        buildResult.apkFile,
+        uploadFileName: downloadName,
+      );
+      final installUrl = buildInstallPageUrl(
         baseUrl: pageBaseUrl,
         directApkUrl: upload.directUrl,
         buildResult: buildResult,
+        timestamp: now,
       );
-      final installUrl = await _uploader.shortenUrl(rawInstallUrl);
 
       _out.writeln();
       _out.writeln(_qrRenderer.render(installUrl));
@@ -156,9 +166,16 @@ class DropApkCli {
     return ApkBuildMode.release;
   }
 
-  Future<int> _serveLocally(BuildResult buildResult,
-      {required int port}) async {
-    final localUrl = await _localServer.start(buildResult.apkFile, port: port);
+  Future<int> _serveLocally(
+    BuildResult buildResult, {
+    required int port,
+    required String fileName,
+  }) async {
+    final localUrl = await _localServer.start(
+      buildResult.apkFile,
+      port: port,
+      fileName: fileName,
+    );
     _out.writeln();
     _out.writeln(_qrRenderer.render(localUrl));
     _out.writeln();
@@ -177,23 +194,40 @@ class DropApkCli {
     return 0;
   }
 
-  /// Builds the landing page URL with encoded build metadata query parameters.
+  /// Builds a versioned, timestamped APK filename so testers can identify the
+  /// latest build in their Downloads folder.
+  String buildApkDownloadName(BuildResult buildResult, DateTime timestamp) {
+    final safeApp = buildResult.metadata.appName
+        .replaceAll(RegExp(r'[^a-zA-Z0-9_-]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    final safeVer = buildResult.metadata.version
+        .replaceAll(RegExp(r'[^a-zA-Z0-9._-]+'), '_');
+    String two(int n) => n.toString().padLeft(2, '0');
+    final stamp =
+        '${timestamp.year}${two(timestamp.month)}${two(timestamp.day)}-'
+        '${two(timestamp.hour)}${two(timestamp.minute)}';
+    final prefix = safeApp.isEmpty ? 'app' : safeApp;
+    return '${prefix}_v${safeVer}_$stamp.apk';
+  }
+
+  /// Builds a compact landing page URL with encoded build metadata parameters.
   String buildInstallPageUrl({
     required String baseUrl,
     required String directApkUrl,
     required BuildResult buildResult,
+    DateTime? timestamp,
   }) {
     final baseUri = Uri.parse(baseUrl);
-    final commit = buildResult.metadata.commitMessage;
-    final shortCommit = (commit != null && commit.length > 50)
-        ? '${commit.substring(0, 47)}...'
-        : commit;
+    final compactUrl = directApkUrl.startsWith('https://')
+        ? directApkUrl.substring('https://'.length)
+        : directApkUrl;
     final params = <String, String>{
-      'url': directApkUrl,
-      'app': buildResult.metadata.appName,
-      'ver': buildResult.metadata.version,
-      'size': buildResult.formattedSize,
-      if (shortCommit != null) 'commit': shortCommit,
+      'u': compactUrl,
+      'a': buildResult.metadata.appName,
+      'v': buildResult.metadata.version,
+      's': buildResult.formattedSize.replaceAll(' ', ''),
+      if (timestamp != null)
+        't': (timestamp.millisecondsSinceEpoch ~/ 1000).toString(),
     };
     return baseUri.replace(queryParameters: params).toString();
   }
