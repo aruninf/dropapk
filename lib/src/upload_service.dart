@@ -22,7 +22,8 @@ class UploadService {
 
   UploadService({http.Client? client}) : _client = client ?? http.Client();
 
-  /// Uploads [apkFile] to `tmpfiles.org` (if under 95 MB) and falls back to `0x0.st`.
+  /// Uploads [apkFile] to `tmpfiles.org` (if under 95 MB), falling back to
+  /// `x0.at` and `0x0.st`.
   Future<UploadResult> uploadApk(File apkFile) async {
     final sizeBytes = await apkFile.length();
     final sizeMb = sizeBytes / (1024 * 1024);
@@ -31,8 +32,14 @@ class UploadService {
       try {
         return await _uploadToTmpFiles(apkFile);
       } catch (_) {
-        // Fall through to backup provider.
+        // Fall through to backup providers.
       }
+    }
+
+    try {
+      return await _uploadToX0At(apkFile);
+    } catch (_) {
+      // Fall through to final backup provider.
     }
 
     return _uploadTo0x0(apkFile);
@@ -66,6 +73,28 @@ class UploadService {
       directUrl: directUrl,
       provider: 'tmpfiles.org',
       expiryLabel: '24 hours',
+    );
+  }
+
+  Future<UploadResult> _uploadToX0At(File file) async {
+    final req = http.MultipartRequest(
+      'POST',
+      Uri.parse('https://x0.at'),
+    )
+      ..headers['User-Agent'] = 'dropapk-cli/1.0.2'
+      ..files.add(await http.MultipartFile.fromPath('file', file.path));
+
+    final streamed =
+        await _client.send(req).timeout(const Duration(minutes: 5));
+    final body = (await streamed.stream.bytesToString()).trim();
+    if (streamed.statusCode != 200 || !body.startsWith('http')) {
+      throw Exception('x0.at upload failed (${streamed.statusCode}).');
+    }
+
+    return UploadResult(
+      directUrl: body,
+      provider: 'x0.at',
+      expiryLabel: 'up to 3 days',
     );
   }
 

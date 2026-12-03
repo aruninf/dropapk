@@ -1,3 +1,7 @@
+## 1.0.2
+
+- Added `x0.at` as primary fallback host for APKs over 95 MB or when `tmpfiles.org` fails, avoiding `0x0.st` timeouts.
+
 ## 1.0.1
 
 - Updated documentation and SEO-friendly README with showcase banner.

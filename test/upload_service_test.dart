@@ -47,11 +47,30 @@ void main() {
       expect(result.expiryLabel, '24 hours');
     });
 
-    test('falls back to 0x0.st when tmpfiles.org fails', () async {
+    test('falls back to x0.at when tmpfiles.org fails', () async {
       var callCount = 0;
       final client = MockClient((request) async {
         callCount++;
         if (request.url.host == 'tmpfiles.org') {
+          return http.Response('Service unavailable', 503);
+        }
+        expect(request.url.toString(), 'https://x0.at');
+        return http.Response('https://x0.at/abcd.apk\n', 200);
+      });
+
+      final service = UploadService(client: client);
+      final result = await service.uploadApk(apkFile);
+
+      expect(callCount, 2);
+      expect(result.directUrl, 'https://x0.at/abcd.apk');
+      expect(result.provider, 'x0.at');
+    });
+
+    test('falls back to 0x0.st when tmpfiles.org and x0.at fail', () async {
+      var callCount = 0;
+      final client = MockClient((request) async {
+        callCount++;
+        if (request.url.host == 'tmpfiles.org' || request.url.host == 'x0.at') {
           return http.Response('Service unavailable', 503);
         }
         expect(request.url.toString(), 'https://0x0.st');
@@ -61,7 +80,7 @@ void main() {
       final service = UploadService(client: client);
       final result = await service.uploadApk(apkFile);
 
-      expect(callCount, 2);
+      expect(callCount, 3);
       expect(result.directUrl, 'https://0x0.st/abcd.apk');
       expect(result.provider, '0x0.st');
     });
