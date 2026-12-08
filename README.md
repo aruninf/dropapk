@@ -101,3 +101,6 @@ Developed by **Arun Kumar** ([aruninf](https://github.com/aruninf))
 ## License
 
 MIT License. See [LICENSE](https://github.com/aruninf/dropapk/blob/main/LICENSE) for details.
+
+---
+**Author & Keywords:** Arun Kumar (`aruninf`) · `arunandroid` · `androidarun` · `arun android` · `arundidauli` · `android arun` · `arun kumar`
