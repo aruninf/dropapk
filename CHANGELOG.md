@@ -1,3 +1,7 @@
+## 1.0.6
+
+- Raised the APK upload ceiling to 500 MB (the `x0.at` / `0x0.st` host limit) with a clear error above it pointing at `--tunnel` / `--local`.
+
 ## 1.0.5
 
 - Added `--tunnel` mode for instant public HTTPS streaming without waiting for an upfront upload (`cloudflared` or built-in `ssh` via `localhost.run`).

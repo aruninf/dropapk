@@ -22,8 +22,14 @@ class UploadService {
 
   UploadService({http.Client? client}) : _client = client ?? http.Client();
 
+  /// `tmpfiles.org` rejects files of 100 MB or more, so larger APKs skip it.
+  static const _tmpFilesMaxMb = 95;
+
+  /// Hard ceiling for the zero-auth hosts; `x0.at` and `0x0.st` cap at 512 MB.
+  static const maxUploadMb = 500;
+
   /// Uploads [apkFile] to `tmpfiles.org` (if under 95 MB), falling back to
-  /// `x0.at` and `0x0.st`.
+  /// `x0.at` and `0x0.st`. Files over [maxUploadMb] are rejected up front.
   ///
   /// When [uploadFileName] is provided, the remote host stores the file under
   /// that name so testers can distinguish builds by version and timestamp.
@@ -34,7 +40,14 @@ class UploadService {
     final sizeBytes = await apkFile.length();
     final sizeMb = sizeBytes / (1024 * 1024);
 
-    if (sizeMb < 95) {
+    if (sizeMb > maxUploadMb) {
+      throw Exception(
+        'APK is ${sizeMb.toStringAsFixed(0)} MB, over the $maxUploadMb MB '
+        'upload limit. Use --tunnel or --local to share it instead.',
+      );
+    }
+
+    if (sizeMb < _tmpFilesMaxMb) {
       try {
         return await _uploadToTmpFiles(apkFile, uploadFileName: uploadFileName);
       } catch (_) {

@@ -85,6 +85,23 @@ void main() {
       expect(result.provider, '0x0.st');
     });
 
+    test('rejects APKs over 500 MB without calling any provider', () async {
+      var called = false;
+      final client = MockClient((_) async {
+        called = true;
+        return http.Response('https://x0.at/abcd.apk\n', 200);
+      });
+      // Sparse file: 501 MB of size, no real disk usage.
+      final raf = await apkFile.open(mode: FileMode.write);
+      await raf.truncate(501 * 1024 * 1024);
+      await raf.close();
+
+      final service = UploadService(client: client);
+
+      await expectLater(service.uploadApk(apkFile), throwsException);
+      expect(called, isFalse);
+    });
+
     test('throws when all providers fail', () async {
       final client = MockClient((_) async => http.Response('Error', 500));
       final service = UploadService(client: client);
