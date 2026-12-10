@@ -158,6 +158,23 @@ class DropApkCli {
         );
       }
 
+      // Free zero-auth hosts cap APKs at 95 MB; stream bigger builds instead.
+      final sizeMb = await buildResult.apkFile.length() / (1024 * 1024);
+      if (sizeMb >= UploadService.cloudMaxMb) {
+        _out.writeln(
+          'APK is ${sizeMb.toStringAsFixed(0)} MB — cloud upload hosts cap at '
+          '${UploadService.cloudMaxMb} MB. Streaming it over a public tunnel '
+          'instead; keep this terminal open.',
+        );
+        return await _serveWithTunnel(
+          buildResult,
+          port: port,
+          fileName: downloadName,
+          pageBaseUrl: pageBaseUrl,
+          timestamp: now,
+        );
+      }
+
       _out.writeln('Uploading APK as $downloadName...');
       final upload = await _uploader.uploadApk(
         buildResult.apkFile,

@@ -1,3 +1,8 @@
+## 1.0.7
+
+- APKs of 95 MB or more now stream over the public HTTPS tunnel automatically instead of failing: `x0.at` is unreachable, `0x0.st` has disabled uploads, and `pomf.lain.la` / `temp.sh` reject real APKs.
+- Uploads stay on `tmpfiles.org`, with a clear size message instead of a provider timeout.
+
 ## 1.0.6
 
 - Raised the APK upload ceiling to 500 MB (the `x0.at` / `0x0.st` host limit) with a clear error above it pointing at `--tunnel` / `--local`.
