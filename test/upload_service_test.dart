@@ -47,12 +47,17 @@ void main() {
       expect(result.expiryLabel, '24 hours');
     });
 
-    test('rejects APKs at or above 95 MB without calling any provider',
-        () async {
-      var called = false;
-      final client = MockClient((_) async {
-        called = true;
-        return http.Response('{}', 200);
+    test('uploads APKs at or above 95 MB to bashup.dev via PUT', () async {
+      final client = MockClient((request) async {
+        expect(request.method, 'PUT');
+        expect(
+          request.url.toString(),
+          'https://www.bashup.dev/my-app-v1.apk',
+        );
+        return http.Response(
+          'https://www.bashup.dev/abc123/my-app-v1.apk\n',
+          200,
+        );
       });
       // Sparse file: 96 MB of size, no real disk usage.
       final raf = await apkFile.open(mode: FileMode.write);
@@ -60,9 +65,46 @@ void main() {
       await raf.close();
 
       final service = UploadService(client: client);
+      final result = await service.uploadApk(
+        apkFile,
+        uploadFileName: 'my-app-v1.apk',
+      );
+
+      expect(
+        result.directUrl,
+        'https://www.bashup.dev/abc123/my-app-v1.apk',
+      );
+      expect(result.provider, 'bashup.dev');
+      expect(result.expiryLabel, '24 hours');
+    });
+
+    test('rejects APKs at or above 1000 MB without calling any provider',
+        () async {
+      var called = false;
+      final client = MockClient((_) async {
+        called = true;
+        return http.Response('{}', 200);
+      });
+      // Sparse file: 1001 MB of size, no real disk usage.
+      final raf = await apkFile.open(mode: FileMode.write);
+      await raf.truncate(1001 * 1024 * 1024);
+      await raf.close();
+
+      final service = UploadService(client: client);
 
       await expectLater(service.uploadApk(apkFile), throwsException);
       expect(called, isFalse);
+    });
+
+    test('throws when bashup.dev fails', () async {
+      final client = MockClient((_) async => http.Response('Error', 500));
+      final raf = await apkFile.open(mode: FileMode.write);
+      await raf.truncate(96 * 1024 * 1024);
+      await raf.close();
+
+      final service = UploadService(client: client);
+
+      await expectLater(service.uploadApk(apkFile), throwsException);
     });
 
     test('throws when tmpfiles.org fails', () async {

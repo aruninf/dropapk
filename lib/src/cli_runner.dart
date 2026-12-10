@@ -158,7 +158,7 @@ class DropApkCli {
         );
       }
 
-      // Free zero-auth hosts cap APKs at 95 MB; stream bigger builds instead.
+      // Cloud hosts cap APKs at 1000 MB; stream bigger builds over a tunnel.
       final sizeMb = await buildResult.apkFile.length() / (1024 * 1024);
       if (sizeMb >= UploadService.cloudMaxMb) {
         _out.writeln(
