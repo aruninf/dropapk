@@ -1,3 +1,8 @@
+## 1.0.8
+
+- Added `bashup.dev` cloud upload support for large APKs (95 MB–1000 MB), raising the cloud upload limit from 95 MB to 1000 MB (500+ MB supported).
+- APKs of 1000 MB or more stream over the public HTTPS tunnel automatically.
+
 ## 1.0.7
 
 - APKs of 95 MB or more now stream over the public HTTPS tunnel automatically instead of failing: `x0.at` is unreachable, `0x0.st` has disabled uploads, and `pomf.lain.la` / `temp.sh` reject real APKs.

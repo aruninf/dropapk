@@ -15,7 +15,7 @@
 - **One-Command Flutter APK Build**: Runs `flutter build apk` (release, profile, or debug) directly from your project root.
 - **Scannable Terminal QR Code**: Renders a crisp Unicode QR code directly inside your terminal.
 - **Instant Remote Tunnel (`--tunnel`)**: Streams the APK directly from your machine over an instant public HTTPS tunnel with zero upload wait (like peer-to-peer sharing, right in any mobile browser).
-- **Zero-Setup Cloud Sharing (Default)**: Uploads the APK so remote QA testers and clients can download for 24 hours even after you close your terminal. APKs of 95 MB or more stream over the public tunnel automatically.
+- **Zero-Setup Cloud Sharing (Default)**: Uploads the APK so remote QA testers and clients can download for 24 hours even after you close your terminal (supports APKs up to 1000 MB; larger builds stream over the public tunnel automatically).
 - **Local Wi-Fi Server Mode (`--local`)**: Serves the APK directly from your machine over local Wi-Fi with no external upload.
 - **Versioned APK Filenames**: Tags downloads with app name, version, and build timestamp so testers always know which APK is the latest.
 - **Existing Build Support (`--no-build`)**: Share an already-built APK immediately without rebuilding.
@@ -65,7 +65,7 @@ dropapk --local --port 9090
 
 1. **Build**: Executes `flutter build apk` for the selected mode (`--release`, `--profile`, or `--debug`), unless `--no-build` is passed.
 2. **Distribute** (choose the mode that fits your workflow):
-   - **Default (Cloud Upload)**: Uploads the APK to `tmpfiles.org` so the link stays active for 24 hours even after you close your terminal. Free hosts reject APKs of about 100 MB, so builds of 95 MB or more stream over the tunnel automatically.
+   - **Default (Cloud Upload)**: Uploads the APK to `tmpfiles.org` (< 95 MB) or `bashup.dev` (95 MB–1000 MB) so the link stays active for 24 hours even after you close your terminal. APKs of 1000 MB or more stream over the tunnel automatically.
    - **Instant Tunnel (`--tunnel`)**: Starts a local HTTP server and opens an instant public HTTPS tunnel (`cloudflared` if installed, or built-in `ssh` via `localhost.run`). Zero upload wait: the APK streams directly from your machine when the tester taps Download.
    - **Local Wi-Fi (`--local`)**: Starts a local HTTP server on your LAN IP so any Android device on the same Wi-Fi network can download and install immediately.
 3. **Scan & Install**: Prints a compact install link and scannable QR code in your terminal. Downloaded APKs are named with app, version, and build timestamp (e.g. `myapp_v1.0.0_20261203-1345.apk`).
@@ -88,7 +88,7 @@ dropapk --local --port 9090
 
 | Share mode | Max APK size |
 | --- | --- |
-| Cloud Upload (default) | 95 MB — `tmpfiles.org` only; larger APKs stream over the tunnel automatically |
+| Cloud Upload (default) | 1000 MB — `tmpfiles.org` (< 95 MB) or `bashup.dev` (95 MB–1000 MB); larger APKs stream over the tunnel automatically |
 | `--tunnel` / `--local` | No limit — streamed straight from your machine |
 
 ## Requirements
